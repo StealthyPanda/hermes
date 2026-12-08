@@ -105,16 +105,20 @@ def build(
 
 @app.command()
 def gen(
+    config: Annotated[
+            str, typer.Argument(help=".json config file to use for build info")
+        ] = "hermes",
     filetype: Annotated[
         str, typer.Argument(help="Type of file")
     ] = "clangd-compile-flags",
 ):
     """Generates files for LSPs and stuff."""
-    if not os.path.exists(hermes_file_path):
+    local_hermes_file_path = os.path.join(os.path.curdir, f"{config}.json")
+    if not os.path.exists(local_hermes_file_path):
         raise FileNotFoundError(
             "Not a hermes module! (Use `hermes init` to make one here)"
         )
-    with open(hermes_file_path, "r") as file:
+    with open(local_hermes_file_path, "r") as file:
         bm = BuildModule(
             root=os.path.abspath(os.path.curdir),
             config=json.loads(file.read()),
