@@ -134,6 +134,7 @@ def gen(
                     [f"-I{x}" for x in bm.config["libincdirs"]]
                     + [f"-l{x}" for x in bm.config["libs"]]
                     + [f"-L{x}" for x in bm.config["libdirs"]]
+                    + [f"-{x}" for x in bm.config["copts"]]
                 )
                 + "\n"
             )
