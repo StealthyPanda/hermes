@@ -128,7 +128,7 @@ def gen(
         )
     if filetype == "clangd-compile-flags":
         fp = os.path.join(bm.root, "compile_flags.txt")
-        with open(fp, "w") as file:
+        with open(fp, "a") as file:
             file.write(
                 "\n".join(
                     [f"-I{x}" for x in bm.config["libincdirs"]]
