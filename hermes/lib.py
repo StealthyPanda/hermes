@@ -86,11 +86,11 @@ def get_hex_digest(data : str) -> str:
 def compile_unit(bm : BuildModule, unit : str, target : str):
     cmd = (
         bm.config['compiler'] + ' ' + 
-        ' '.join([f'-I"{os.path.abspath(x)}"' for x in bm.config['libincdirs']]) + 
         ' ' +
+        ' '.join([f'-{x}' for x in bm.config['copts']]) + ' ' +
+        ' '.join([f'-I"{os.path.abspath(x)}"' for x in bm.config['libincdirs']]) + ' ' +
         f'-c "{unit}" ' +
-        f'-o "{target}" ' +
-        ' '.join([f'-{x}' for x in bm.config['copts']])
+        f'-o "{target}" '
     )
     if bm.verbose : rprint(cmd)
     res = os.system(cmd)
@@ -101,12 +101,12 @@ def compile_unit(bm : BuildModule, unit : str, target : str):
 def link(bm : BuildModule, objects : list[str]):
     cmd = (
         bm.config['compiler'] + ' ' +
-        '-o "' + bm.config['target']['exeout'] + '" ' +
         ' '.join([f'"{os.path.join(objectspath(bm), x)}.o"' for x in objects]) + ' ' +
         ' '.join([f'-l{x}' for x in bm.config['libs']]) + ' ' +
         ' '.join([f'-L"{os.path.abspath(os.path.join(bm.root, x))}"'
-                  for x in bm.config['libdirs']]) + ' ' +
-        ' '.join([f'-{x}' for x in bm.config['lopts']])
+                  for x in bm.config['libdirs']]) + ' ' + 
+        ' '.join([f'-{x}' for x in bm.config['lopts']]) + ' ' +
+        '-o "' + bm.config['target']['exeout'] + '" '
     )
     if bm.verbose: rprint(cmd)
     res = os.system(cmd)
