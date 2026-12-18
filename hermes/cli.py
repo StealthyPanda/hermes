@@ -85,22 +85,26 @@ def build(
     start = time.time()
     build_module(bm)
     end = time.time()
-    rich.print(f"[dim]Finished building in[/] [yellow]{end - start:.2f}s[/]")
+    rich.print(f"[dim]Finished building in[/] [yellow]{end - start:.3f}s[/]")
 
     if (bm.config["target"]["type"] == "exe") and bm.config["target"]["run"]:
         print()
         start = time.time()
         try:
-            code = os.system(os.path.abspath(bm.config["target"]["exeout"]))
+            tpath = os.path.abspath(bm.config["target"]["exeout"])
+            if os.path.exists(tpath):
+                code = os.system(tpath)
+                end = time.time()
+
+                clr = "red" if code else "green"
+                rprint(
+                    f"\n[dim]Finished execution with[/] [{clr}]exit code {code}[/] "
+                    f"[dim]in[/] [yellow]{end - start:.3f}s[/]"
+                )
+            else:
+                rprint(f"[red]Target not found![/]")
         except KeyboardInterrupt:
             pass
-        end = time.time()
-
-        clr = "red" if code else "green"
-        rprint(
-            f"\n[dim]Finished execution with[/] [{clr}]exit code {code}[/] "
-            f"[dim]in[/] [yellow]{end - start:.2f}s[/]"
-        )
 
 
 @app.command()

@@ -1,4 +1,6 @@
 
+import shlex
+import subprocess
 import json, hashlib, sys, os, glob, time
 
 from rich import print as rprint
@@ -24,6 +26,26 @@ template = {
         "exeout" : ".hermes/output.exe",
         "libout" : ".hermes/libout",
         "incdirs" : [],
+    },
+    "pre" : {
+        "env" : {},
+        "comms" : [
+            "echo \"----------- Pre install commands --------- \"",
+            {
+                "env" : {"foo" : "comm1", "bar" : "test"},
+                "comm" : "echo $foo; echo $bar"
+            }
+        ]
+    },
+    "post" : {
+        "env" : {},
+        "comms" : [
+            "echo \"----------- Post install commands --------- \"",
+            {
+                "env" : {"foo" : "comm2", "bar" : "over"},
+                "comm" : "echo $foo; echo $bar"
+            }
+        ]
     },
     "submodules" : {
         'assrcs' : [],
@@ -310,30 +332,68 @@ def build_module(bm : BuildModule):
     for eachfile in changed_files:
         if eachfile not in file_mapping:
             file_mapping[eachfile] = get_hex_digest(eachfile)
+
+
+    pre_build : dict[str, dict | list[str | dict[str, str | dict[str, str]]]] = bm.config['pre']
+    pre_common_env_vars = {}
+    if 'env' in pre_build:
+        pre_common_env_vars = pre_build['env']
+    n = len(pre_build['comms'])
+    for i, command in enumerate(pre_build['comms']):
+        if bm.debug:
+            rprint('[dim]' + f'Pre build command {i+1:02}/{n:02}:')
+        if type(command) == str:
+            # command = shlex.split(command)
+            subprocess.run(command, shell=True, env={**os.environ, **pre_common_env_vars})
+        elif type(command) == dict:
+            comm = command['comm']
+            env  = command['env']
+            # comm = shlex.split(comm)
+            subprocess.run(comm, shell=True, env={**os.environ, **pre_common_env_vars, **env})
+
+    
+    if len(changed_files) > 0:
+        for each in changed_files:
+            compile_unit(bm, each, os.path.join(op, f'{file_mapping[each]}.o'))
+        
+        if bm.config['target']['type'] == 'exe':
+            link(bm, [file_mapping[x] for x in list(filter(
+                lambda y: y.split('.')[-1] in exts,
+                all_files
+            ))])
+        elif bm.config['target']['type'] == 'lib':
+            llvm_lib_cmd(bm, [file_mapping[x] for x in file_mapping])
+        
+        tracks = file_hashes
+        
+        with open(tp, 'w') as file:
+            file.write(json.dumps(tracks, indent=4))
+        
+        with open(mp, 'w') as file:
+            file.write(json.dumps(file_mapping, indent=4))
+
+        if bm.debug:
+            output_buff = f"{bm.config['target']['type']}out"
+            output_buff = bm.config['target'][output_buff]
+            rprint(f":white_check_mark: [green bold]Built `{bm.config['name']}` -> `{output_buff}`[/]")
+
+    post_build : dict[str, dict | list[str | dict[str, str | dict[str, str]]]] = bm.config['post']
+    post_common_env_vars = {}
+    if 'env' in post_build:
+        post_common_env_vars = post_build['env']
+    n = len(post_build['comms'])
+    for i, command in enumerate(post_build['comms']):
+        if bm.debug:
+            rprint('[dim]' + f'Post build command {i+1:02}/{n:02}:')
+        if type(command) == str:
+            # command = shlex.split(command)
+            subprocess.run(command, shell=True, env={**os.environ, **post_common_env_vars})
+        elif type(command) == dict:
+            comm = command['comm']
+            env  = command['env']
+            # comm = shlex.split(comm)
+            subprocess.run(comm, shell=True, env={**os.environ, **post_common_env_vars, **env})
     
     
-    for each in changed_files:
-        compile_unit(bm, each, os.path.join(op, f'{file_mapping[each]}.o'))
-    
-    if bm.config['target']['type'] == 'exe':
-        link(bm, [file_mapping[x] for x in list(filter(
-            lambda y: y.split('.')[-1] in exts,
-            all_files
-        ))])
-    elif bm.config['target']['type'] == 'lib':
-        llvm_lib_cmd(bm, [file_mapping[x] for x in file_mapping])
-    
-    tracks = file_hashes
-    
-    with open(tp, 'w') as file:
-        file.write(json.dumps(tracks, indent=4))
-    
-    with open(mp, 'w') as file:
-        file.write(json.dumps(file_mapping, indent=4))
-    
-    if bm.debug:
-        output_buff = f"{bm.config['target']['type']}out"
-        output_buff = bm.config['target'][output_buff]
-        rprint(f":white_check_mark: [green bold]Built `{bm.config['name']}` -> `{output_buff}`[/]")
     
         

@@ -53,11 +53,66 @@ The JSON file controls the following (and only) settings for building the projec
 - `"submodules"`: other hermes modules to use in this module. just provide root of the module (containing `hermes.json`). there are 2 ways to do so:
     - `"assrcs"`: modules to include as source. this won't compile submodules as static lib files, and instead treat sources in submodule as part of this module. if unsure, use this method.
     - `"aslibs"`: modules to include as static libs. this will compile submodules as static lib files (respecting their own lib include methods and stuff), and automatically link them in this module.
-
+- `"pre"`: pre-build shell commands.
+    - `"env"`: common environment variables for each command. 
+    - `"comms"`: list of commands. each entry can be either a string (command) or a dict, with `"env"` field for environment vars, and `"comm"` field for the command. the command is run with all variables in current shell + common pre build `"env"` field + per command vars if any.
+- `"post"`: post-build shell commands.
+    - `"env"`: common environment variables for each command. 
+    - `"comms"`: list of commands. can be either a string (command) or a dict, with `"env"` field for environment vars, and `"comm"` field for the command. the command is run with all variables in current shell + common pre build `"env"` field + per command vars if any.
 - `"copts"`: additional compilation options (without leading `-`)
 - `"lopts"`: additional linker options (without leading `-`)
 
-Rule of thumb, if you include anything within "", it is tracked for changes and treated as part of the codebase, and anything within <> is treated as external headers (untracked).
+Rule of thumb, if you `#include` anything with `" "`, it is tracked for changes and treated as part of the codebase, and anything with `< >` is treated as external headers (untracked).
+
+
+
+# Template
+```json
+{
+    "name" : "",
+    "compiler" : "clang",
+    "inputs" : {
+        "exe" : [],
+        "lib" : []
+    },
+    "libincdirs" : [],
+    "libs" : [],
+    "libdirs" : [],
+    "target" : {
+        "type" : "exe",
+        "run" : true,
+        "exeout" : ".hermes/output.exe",
+        "libout" : ".hermes/libout",
+        "incdirs" : [],
+    },
+    "pre" : {
+        "env" : {},
+        "comms" : [
+            "echo \"----------- Pre install commands --------- \"",
+            {
+                "env" : {"foo" : "comm1", "bar" : "test"},
+                "comm" : "echo $foo; echo $bar"
+            }
+        ]
+    },
+    "post" : {
+        "env" : {},
+        "comms" : [
+            "echo \"----------- Post install commands --------- \"",
+            {
+                "env" : {"foo" : "comm2", "bar" : "over"},
+                "comm" : "echo $foo; echo $bar"
+            }
+        ]
+    },
+    "submodules" : {
+        "assrcs" : [],
+        "aslibs" : [],
+    },
+    "copts" : [],
+    "lopts" : [],
+}
+```
 
 # Building
 
@@ -74,11 +129,6 @@ And that's it! The build system is meant to be as non-opaque as possible, while 
 
 
 ## Authors
-[![Foo](https://img.shields.io/badge/Made_with_❤️_by-@stealthypanda🐼-orange?style=for-the-badge&logo=python&link=)](https://sites.google.com/iitj.ac.in/stealthypanda/home)
+![badge](https://img.shields.io/badge/Made_with_❤️_by-@stealthypanda🐼-orange?style=for-the-badge&logo=python&link=)
 
 
-<br>
-<br>
-
-
-![forthebadge](https://forthebadge.com/images/badges/built-with-love.svg)![forthebadge](https://forthebadge.com/images/badges/made-with-python.svg)
